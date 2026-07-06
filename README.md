@@ -2,18 +2,17 @@
 
 A hybrid Retrieval-Augmented Generation (RAG) pipeline, built from scratch and exposed as a tool for a [LangGraph](https://github.com/langchain-ai/langgraph) agent.
 
-Instead of relying on a single retrieval method, this project combines **semantic search** (vector similarity) and **lexical search** (BM25 keyword matching), then merges both result sets with **Reciprocal Rank Fusion (RRF)** — a technique that lets each retriever's strengths cover the other's blind spots.
-
+Instead of relying on a single retrieval method, this project combines **semantic search** (vector similarity) and **lexical search** (BM25 keyword matching), then merges both results with **Reciprocal Rank Fusion (RRF)**
 ## How it works
 
 ```
-corpus.py        raw documents
+corpus.py        dummy test documents (for now)
      |
-chunker.py        splits documents into overlapping chunks
+chunker.py        splits documents into overlapping chunks by word counts
      |
 embed.py          embeds each chunk (sentence-transformers)
      |
-database.py       upserts chunks + embeddings into Qdrant
+database.py       upserts chunks + embeddings into Qdrant via Docker
      |
 retriever.py  --------------------------
      |                                  |
@@ -49,7 +48,7 @@ Python · [Qdrant](https://qdrant.tech/) · [sentence-transformers](https://www.
    git clone https://github.com/<your-username>/Awesome-RAG-tool.git
    cd Awesome-RAG-tool
    python -m venv venv
-   venv\Scripts\activate      # Windows
+   venv\Scripts\activate # For Window      
    pip install -r requirements.txt
    ```
 
@@ -68,7 +67,7 @@ Python · [Qdrant](https://qdrant.tech/) · [sentence-transformers](https://www.
    # then fill in ANTHROPIC_API_KEY in .env
    ```
 
-4. **Ingest the corpus into Qdrant**
+4. **Put corpus into Qdrant**
 
    ```bash
    python database.py
@@ -92,7 +91,7 @@ Python · [Qdrant](https://qdrant.tech/) · [sentence-transformers](https://www.
 | `retriever.py` | `SemanticRetriever` (Qdrant) and `LexicalRetriever` (BM25) |
 | `fusion.py` | `Fusioner` — combines both retrievers' rankings via RRF |
 | `rag_tool.py` | Wraps the full pipeline as a LangChain `@tool` |
-| `main.py` | Scratch file for testing pipeline pieces end-to-end |
+| `main.py` | Scratch file for testing end-to-end |
 
 ## Status
 
