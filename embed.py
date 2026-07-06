@@ -1,4 +1,4 @@
-from chunker import Chunk
+
 from sentence_transformers import SentenceTransformer
 
 class Embedder:
@@ -6,8 +6,8 @@ class Embedder:
         self.model = SentenceTransformer(model_name)
     
 
-    def embed(self, chunk_list) -> list[list[float]]:
-        texts = [chunk.text for chunk in chunk_list]
+    def embed(self, text: list[str]) -> list[list[float]]:
+        texts = [t for t in text]
 
         result = self.model.encode(texts)
 

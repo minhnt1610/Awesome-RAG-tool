@@ -1,5 +1,8 @@
 from __future__ import annotations
 from dataclasses import dataclass
+import spacy
+
+
 
 
 @dataclass
@@ -71,12 +74,111 @@ def chunk_corpus(
         result.extend(chunk_document(doc, chunk_size, overlap))
     return result
 
+# Turns list of splitted chunks into a dict with its id as key (helps with retrieval)
 def chunk_lookup(chunks: list[Chunk]) -> dict[str, Chunk]:
     lookup = dict()
     for chunk in chunks:
         lookup[chunk.chunk_id] = chunk
 
     return lookup
+
+
+# --- SEMANTIC CHUNKING ---
+# Chunk by comparing the differences of 3-sentence windows with 2-sentence overlap, get the distance between 2 windows and put them into a list, then using a threshold, pinpoint which distance is spiking past desired percentile and put a chunk breakpoint in the middle of the 2 windows that the respective distance value represents.
+
+#Ex: W1| W2| W3| W4 | W5, ( W1 has sentence 1, 2, 3; W2 has sentence 2,3,4 and so on)
+
+#embed all windows and get the difference between the 2 windows:
+# d1 represent the difference between W1 and W2, d2 represent the difference between W2 and W3 and so one.
+# --> [d1,d2,d3,d4]; compare them to the threshold, determine the chunk breakpoint from that
+# d3 is spiking --> breakpoint in W3 and W4, which is sentence 345 to 456 which is in sentence 4.
+
+
+#Tokenizing corpus using spaCy nlp
+
+nlp = spacy.load("en_core_web_sm")
+
+
+@dataclass
+class Sentence:
+    text: str
+    start_char: int
+
+
+@dataclass
+class Window:
+    sentences: list[Sentence]  # e.g. 3 sentences per window
+    start_char: int            # start_char of the window's first sentence
+    end_char: int              # end char of the window's last sentence
+
+
+#Split document into a list of Sentence objects  using spaCy
+def split_into_sentences(text: str) -> list[Sentence]:
+    #TODO
+    ...
+
+
+#Group sentences into overlapping windows (e.g. 3 sentences per window, 2-sentence overlap)
+def build_windows(
+    sentences: list[Sentence],
+    window_size: int = 3,
+    window_overlap: int = 2,
+) -> list[Window]:
+    #TODO
+    ...
+
+
+#Embed a single window into a vector (use custom embedder already implemented)
+def embed_window(window: Window) -> list[float]:
+    #TODO
+    ...
+
+
+#Embed all windows, keeping index order aligned with the windows list
+def embed_windows(windows: list[Window]) -> list[list[float]]:
+    #TODO
+    ...
+
+
+#Compute cosine distance between each pair of consecutive window vectors
+#len(result) == len(vectors) - 1
+def pairwise_distances(vectors: list[list[float]]) -> list[float]:
+    #TODO
+    ...
+
+
+#Calculate the cosine distance between 2 window vectors, represented by a float
+def cosine_distance(vector1: list[float], vector2: list[float]) -> float:
+    #TODO
+    ...
+
+
+#Scan the distance list for spikes past the given percentile threshold and
+#return the gap indices (into `distances`) where a chunk break should occur
+def find_breakpoints(distances: list[float], percentile: float = 95) -> list[int]:
+    #TODO
+    ...
+
+
+#Convert breakpoint gap indices back into char offsets in the original text
+def breakpoints_to_char_offsets(windows: list[Window], breakpoint_indices: list[int]) -> list[int]:
+    #TODO
+    ...
+
+
+#Entry point mirroring chunk_document: splits a single document into semantically
+#coherent chunks instead of fixed-size windows
+def semantic_chunk_document(
+    doc: dict,
+    window_size: int = 3,
+    window_overlap: int = 2,
+    percentile: float = 95,
+) -> list[Chunk]:
+    #TODO
+    ...
+
+
+
 
 
 

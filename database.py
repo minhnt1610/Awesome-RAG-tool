@@ -1,4 +1,8 @@
 # dashboard: http://localhost:6333/dashboard
+
+# Vector Database using Qdrant
+
+
 from qdrant_client import models
 from corpus import DOCUMENTS
 from chunker import Chunk, chunk_corpus
@@ -60,7 +64,9 @@ else:
 # Chunking whole document file and embed using custom class
 chunked = chunk_corpus(DOCUMENTS)
 embedder = Embedder()
-result = embedder.embed(chunked)
+result = embedder.embed([c.text for c in chunked])
+
+
 
 
 
