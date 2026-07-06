@@ -1,0 +1,6 @@
+qdrant-client
+sentence-transformers
+rank-bm25
+langchain-core
+langgraph
+langchain-anthropic
