@@ -8,7 +8,8 @@ Instead of relying on a single retrieval method, this project combines **semanti
 ```
 corpus.py        dummy test documents (for now)
      |
-chunker.py        splits documents into overlapping chunks by word counts
+chunker.py        splits documents into semantically coherent chunks
+                    (embeds sentence windows, cuts at embedding-distance spikes)
      |
 embed.py          embeds each chunk (sentence-transformers)
      |
@@ -32,7 +33,7 @@ rag_tool.py        resolves fused chunk_ids back to text,
 
 - **Dual retrieval** — a Qdrant-backed vector search retriever and a from-scratch BM25 lexical retriever, so exact keyword matches and semantic paraphrases are both covered.
 - **Reciprocal Rank Fusion** — merges both retrievers' rankings without needing to normalize incompatible similarity scores.
-- **Custom chunker** — overlapping fixed-size character windows today; semantic (embedding-similarity) chunking is in progress.
+- **Semantic chunker** — splits documents into overlapping sentence windows, embeds each window, and cuts chunk boundaries at spikes in embedding distance rather than at a fixed character count.
 - **Stopword-aware BM25** — filters common English stopwords before tokenizing, so high-frequency words don't distort lexical rankings on a small corpus.
 - **Agent-ready** — the entire pipeline is wrapped as a single LangChain tool, ready to be bound to any LangGraph agent.
 
@@ -76,7 +77,7 @@ Python · [Qdrant](https://qdrant.tech/) · [sentence-transformers](https://www.
 5. **Try the pipeline / tool**
 
    ```bash
-   python main.py
+   python -c "from rag_tool import search_knowledge; print(search_knowledge.invoke('How do teams get around the salary limit?'))"
    ```
 
 ## Project structure
@@ -84,15 +85,15 @@ Python · [Qdrant](https://qdrant.tech/) · [sentence-transformers](https://www.
 | File | Responsibility |
 |---|---|
 | `corpus.py` | Source documents |
-| `chunker.py` | Splits documents into chunks |
+| `chunker.py` | Splits documents into semantically coherent chunks |
 | `embed.py` | Embeds text via sentence-transformers |
 | `config.py` | Shared Qdrant client + constants |
 | `database.py` | One-off script: creates the Qdrant collection and ingests embedded chunks |
 | `retriever.py` | `SemanticRetriever` (Qdrant) and `LexicalRetriever` (BM25) |
 | `fusion.py` | `Fusioner` — combines both retrievers' rankings via RRF |
 | `rag_tool.py` | Wraps the full pipeline as a LangChain `@tool` |
-| `main.py` | Scratch file for testing end-to-end |
+| `test_semantic_chunking.py` | Manual smoke tests for the semantic chunker |
 
 ## Status
 
-Personal learning project, actively evolving — currently working on semantic (embedding-similarity-based) chunking to replace the fixed-size character chunker, and on wiring `rag_tool.py` into a full LangGraph agent.
+Personal learning project, actively evolving — semantic (embedding-similarity-based) chunking has replaced the old fixed-size character chunker; next up is wiring `rag_tool.py` into a full LangGraph agent.

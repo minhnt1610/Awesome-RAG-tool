@@ -1,9 +1,7 @@
 from __future__ import annotations
-from dataclasses import dataclass
-import spacy
-
-
-
+from dataclasses import dataclass, field
+from embed import Embedder
+import numpy as np
 
 @dataclass
 #Each chunk needs ID, source's ID and title and the actual text
@@ -14,65 +12,6 @@ class Chunk:
     text: str
     char_start: int    # byte offset into original text — handy for debugging
 
-
-def chunk_document(
-    doc: dict,
-    chunk_size: int = 500,
-    overlap: int = 40,
-) -> list[Chunk]:
-    """
-    Split a single document into overlapping fixed-size character windows.
-
-    Window layout (positions in the original text):
-        chunk 0: [0, chunk_size)
-        chunk 1: [step, step + chunk_size)
-        chunk 2: [2*step, 2*step + chunk_size)
-        ...
-
-        chunk n start at chunk n-1's end - overlap and end 1000 words later.
-        chunk n start at idx and end at idx + 1000, with idx + step for each chunk
-        where step = chunk_size - overlap.
-
-    The last window always ends at the document boundary, so it may be shorter
-    than chunk_size but never produces a duplicate of the previous window.
-    """
-
-    text = doc["text"]
-    step = chunk_size - overlap
-    chunks_list: list[Chunk] = []
-    idx = 0
-
-    while idx < len(text):
-        #Get the end of a chunk, the length of the text if it goes out of bounds
-        end = min(idx + chunk_size, len(text))
-
-        chunks_list.append(
-            Chunk(
-                chunk_id=f"{doc['id']}_chunk_{len(chunks_list)}",
-                source_id=doc["id"],
-                source_title=doc["title"],
-                # Chunk's content
-                text=text[idx:end],
-                char_start=idx,
-            )
-        )
-        if end == len(text):
-            break
-        idx += step
-
-    return chunks_list
-
-# Calling chunk_document for all documents inside the corpus and give out one single list of all chunks for embedding in 1 go
-def chunk_corpus(
-    documents: list[dict],
-    chunk_size: int = 500,
-    overlap: int = 40,
-) -> list[Chunk]:
-    result: list[Chunk] = []
-    for doc in documents:
-        # Appending all chunks into a list 
-        result.extend(chunk_document(doc, chunk_size, overlap))
-    return result
 
 # Turns list of splitted chunks into a dict with its id as key (helps with retrieval)
 def chunk_lookup(chunks: list[Chunk]) -> dict[str, Chunk]:
@@ -94,27 +33,43 @@ def chunk_lookup(chunks: list[Chunk]) -> dict[str, Chunk]:
 # d3 is spiking --> breakpoint in W3 and W4, which is sentence 345 to 456 which is in sentence 4.
 
 
-#Tokenizing corpus using spaCy nlp
-
-nlp = spacy.load("en_core_web_sm")
-
-
 @dataclass
 class Sentence:
     text: str
     start_char: int
+    end_char: int
 
 
 @dataclass
 class Window:
-    sentences: list[Sentence]  # e.g. 3 sentences per window
-    start_char: int            # start_char of the window's first sentence
-    end_char: int              # end char of the window's last sentence
+    sentences: list[Sentence] = field(default_factory=list)  # e.g. 3 sentences per window
+    start_char: int = 0           # start_char of the window's first sentence
+    end_char: int = 0           # end char of the window's last sentence
 
 
-#Split document into a list of Sentence objects  using spaCy
+#Split document into a list of Sentence objects on "." boundaries
 def split_into_sentences(text: str) -> list[Sentence]:
-    #TODO
+    sentences = []
+    parts = text.split(".")
+
+    cursor = 0
+
+    for part in parts:
+        part = part.strip()
+
+        if not part:
+            continue
+
+        start = text.index(part, cursor)
+
+        end = start + len(part)
+
+        sentences.append(Sentence(text=part, start_char=start, end_char=end))
+        cursor = end
+
+    return sentences
+
+
     ...
 
 
@@ -124,58 +79,179 @@ def build_windows(
     window_size: int = 3,
     window_overlap: int = 2,
 ) -> list[Window]:
-    #TODO
-    ...
+    output = []
+    cursor = 0
 
+    steps = window_size - window_overlap
 
-#Embed a single window into a vector (use custom embedder already implemented)
-def embed_window(window: Window) -> list[float]:
-    #TODO
-    ...
+    while cursor < len(sentences):
+        sentence = sentences[cursor: cursor + window_size]
+        if not sentence: 
+            break
 
+       
+        output.append(Window(sentence, sentence[0].start_char, sentence[-1].end_char))
+
+        if cursor + window_size > len(sentences):
+            break
+
+        cursor = cursor + steps
+
+    return output
+
+    
 
 #Embed all windows, keeping index order aligned with the windows list
-def embed_windows(windows: list[Window]) -> list[list[float]]:
-    #TODO
-    ...
+def embed_windows(windows: list[Window], embedder : Embedder) -> list[list[float]]:
+    string = ""
+    output = []
+    list_string = []
+
+    
+    for window in windows:
+        for g in window.sentences:
+            string += g.text + " "
 
 
-#Compute cosine distance between each pair of consecutive window vectors
+        list_string.append(string)
+
+        string = ""
+
+    output = embedder.embed(list_string)
+
+    return output
+
+
+
+#Compute cosine distance between each pair of consecutive window vectors using numPy lib
 #len(result) == len(vectors) - 1
 def pairwise_distances(vectors: list[list[float]]) -> list[float]:
-    #TODO
-    ...
+    index = 0
+    output = []
+    while index < len(vectors) - 1:
+        i = vectors[index]
+        g = vectors[index + 1]
 
+        # Manual formula: 1 - (dot_product / (norm_a * norm_b))
+        dot_product = np.dot(i, g)
+        norm_i = np.linalg.norm(i)
+        norm_g = np.linalg.norm(g)
 
-#Calculate the cosine distance between 2 window vectors, represented by a float
-def cosine_distance(vector1: list[float], vector2: list[float]) -> float:
-    #TODO
-    ...
+        cosine_distance = 1 - (dot_product / (norm_i * norm_g))
 
+        output.append(cosine_distance)
+
+        index += 1
+
+    return output
+    
 
 #Scan the distance list for spikes past the given percentile threshold and
-#return the gap indices (into `distances`) where a chunk break should occur
+#return the gap indices where a chunk break should occur
 def find_breakpoints(distances: list[float], percentile: float = 95) -> list[int]:
-    #TODO
-    ...
+    threshold = np.percentile(distances, percentile)
+    output = []
+    for index, i in enumerate(distances):
+        if i >= threshold:
+            output.append(index)
+
+
+    return output
 
 
 #Convert breakpoint gap indices back into char offsets in the original text
+#breakpoint_indices = the list of indexes where breakpoints should happen
 def breakpoints_to_char_offsets(windows: list[Window], breakpoint_indices: list[int]) -> list[int]:
-    #TODO
-    ...
 
+    offsets = []
 
-#Entry point mirroring chunk_document: splits a single document into semantically
-#coherent chunks instead of fixed-size windows
+    for i in breakpoint_indices:
+        next_window = windows[i + 1]
+
+        new_sentence = next_window.sentences[-1]
+
+        offsets.append(new_sentence.start_char)
+
+    return offsets
+
+#Splits a single document into semantically coherent chunks based on
+#embedding-distance spikes between sentence windows
 def semantic_chunk_document(
     doc: dict,
     window_size: int = 3,
     window_overlap: int = 2,
     percentile: float = 95,
+    embedder: Embedder | None = None,
 ) -> list[Chunk]:
-    #TODO
-    ...
+
+    if embedder is None:
+        embedder = Embedder()
+
+    output = []
+
+    splitted = split_into_sentences(doc["text"])
+
+    window = build_windows(splitted, window_size, window_overlap)
+
+
+    embedded = embed_windows(window, embedder)
+
+    distances = pairwise_distances(embedded)
+
+    breakpoints = find_breakpoints(distances, percentile)
+
+    offsets = breakpoints_to_char_offsets(window, breakpoints)
+
+
+    #Chunnking doc and put them into output
+    text = doc["text"]
+    #number of offsets which is + 1 of len(text), each concurrent object signifies the start and end of a chunk
+    boundaries = [0] + offsets + [len(text)]
+
+    for i in range(len(boundaries) - 1):
+        start = boundaries[i]
+        end = boundaries[i + 1]
+
+        output.append(
+            Chunk(
+                chunk_id=f"{doc['id']}_chunk_{len(output)}",
+                source_id=doc["id"],
+                source_title=doc["title"],
+                text=text[start:end],
+                char_start=start,
+            )
+        )
+
+    return output
+
+
+
+def semantic_chunk_corpus(document: list[dict],
+    window_size: int = 3,
+    window_overlap: int = 2,
+    percentile: float = 95,
+    embedder: Embedder | None = None,
+    ) -> list[Chunk]:
+
+    if embedder is None:
+        embedder = Embedder()
+
+    output = []
+
+    #extend so that output is a list of Chunks, not a list of list of Chunks from each docs in document
+    for doc in document:
+         output.extend(semantic_chunk_document(doc, window_size, window_overlap, percentile, embedder))
+    return output
+
+
+
+
+
+
+
+
+
+
 
 
 

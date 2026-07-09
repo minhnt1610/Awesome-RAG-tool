@@ -5,7 +5,7 @@
 
 from qdrant_client import models
 from corpus import DOCUMENTS
-from chunker import Chunk, chunk_corpus
+from chunker import Chunk, semantic_chunk_corpus
 from embed import Embedder
 from config import client, COLLECTION_NAME, DATASET_NAME
 import uuid
@@ -62,12 +62,9 @@ else:
     print("Collection already exists — upserting points")
 
 # Chunking whole document file and embed using custom class
-chunked = chunk_corpus(DOCUMENTS)
 embedder = Embedder()
+chunked = semantic_chunk_corpus(DOCUMENTS, embedder=embedder)
 result = embedder.embed([c.text for c in chunked])
-
-
-
 
 
 
@@ -80,7 +77,7 @@ client.upload_points(
         models.PointStruct(
             # ID using python's uuid to get deterministic id for every chunk
             id= uuid.uuid5(uuid.NAMESPACE_DNS, doc.chunk_id),
-            vector= result[idx],
+            vector= result[index],
             payload= {
                 "dataset": DATASET_NAME,
                 "chunk_id": doc.chunk_id,
@@ -90,7 +87,7 @@ client.upload_points(
                 "char_start": doc.char_start,
             }
         )
-        for idx, doc in enumerate(chunked)
+        for index, doc in enumerate(chunked)
     ],
 
 )

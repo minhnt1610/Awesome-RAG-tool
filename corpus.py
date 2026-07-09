@@ -1,4 +1,6 @@
-DOCUMENTS = [
+from pdf_loader import corpus
+
+DOCUMENTS =[
     {
         "id": "doc_0",
         "title": "Pick and Roll",
@@ -182,5 +184,7 @@ DOCUMENTS = [
         ),
     },
 ]
+
+DOCUMENTS.extend(corpus)
 
 
