@@ -3,7 +3,7 @@ from pypdf import PdfReader
 reader = PdfReader("the-time-machine.pdf")
 
 num_pages = len(reader.pages)
-corpus = []
+time_machine_corpus = []
 
 # {format dict : "id": f"tm_page_{i}", "title": f"The Time Machine - p.{i+1}", "text": cleaned}
 for i, page in enumerate(reader.pages):
@@ -14,7 +14,7 @@ for i, page in enumerate(reader.pages):
 
     cleaned = " ".join(raw.split())
 
-    corpus.append({"id": f"tm_page_{i}", "title": f"The Time Machine - p.{i+1}", "text": cleaned})
+    time_machine_corpus.append({"id": f"time_machine_page_{i}", "title": f"The Time Machine - p.{i+1}","dataset": "literature", "text": cleaned})
 
 
 

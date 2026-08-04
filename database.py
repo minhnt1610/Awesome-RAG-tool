@@ -7,7 +7,7 @@ from qdrant_client import models
 from corpus import DOCUMENTS
 from chunker import Chunk, semantic_chunk_corpus
 from embed import Embedder
-from config import client, COLLECTION_NAME, DATASET_NAME
+from config import client, COLLECTION_NAME, DATASETS
 import uuid
 
 #Using own Embedder so no cloud inference
@@ -48,15 +48,6 @@ if not client.collection_exists(COLLECTION_NAME):
         field_schema=models.PayloadSchemaType.KEYWORD,
     ),
 
-    client.create_payload_index(
-        collection_name=COLLECTION_NAME,
-        field_name="text",
-        field_schema=models.TextIndexParams(
-        type=models.TextIndexType.TEXT,
-        tokenizer=models.TokenizerType.WORD,
-    ),
-)
-
     
 else:
     print("Collection already exists — upserting points")
@@ -79,7 +70,7 @@ client.upload_points(
             id= uuid.uuid5(uuid.NAMESPACE_DNS, doc.chunk_id),
             vector= result[index],
             payload= {
-                "dataset": DATASET_NAME,
+                "dataset": doc.dataset,
                 "chunk_id": doc.chunk_id,
                 "source_id": doc.source_id,
                 "source_title": doc.source_title,
@@ -93,3 +84,4 @@ client.upload_points(
 )
 
 client.get_collection(collection_name=COLLECTION_NAME)
+

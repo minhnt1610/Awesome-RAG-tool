@@ -7,11 +7,10 @@ from chunker import Chunk
 
 #ANN architecture
 class SemanticRetriever:
-    def __init__(self, client: QdrantClient, collection: str, embedder: Embedder, dataset_name: str):
+    def __init__(self, client: QdrantClient, collection: str, embedder: Embedder):
         self.client = client
         self.collection = collection
         self.embedder = embedder
-        self.dataset_name = dataset_name
 
 
     # Uses Qdrant's query_points function to search for top_k most similar chunks to the query.
@@ -106,7 +105,7 @@ class LexicalRetriever:
         return [t for t in tokens if t not in STOPWORDS]
 
 
-    def search(self, query: str, top_k: int):
+    def search(self, query: str, top_k: int, dataset: str):
         #You want to tokenize the whole query string once — using the same tokenizer logic you use for the corpus, or your query tokens won't match how the corpus was indexed
 
         tokenized = self.tokenize(query)
@@ -116,7 +115,15 @@ class LexicalRetriever:
         def getScore(i):
             return score[i]
 
-        sorted_indices = sorted(range(len(score)), key = getScore, reverse = True)
+        filtered_indices = []
+
+        for i in range(len(score)):
+            if self.chunks[i].dataset == dataset:
+                filtered_indices.append(i)
+
+       
+
+        sorted_indices = sorted(filtered_indices, key = getScore, reverse = True)
 
         sliced = sorted_indices[:top_k]
         result = []
@@ -127,6 +134,7 @@ class LexicalRetriever:
 
 
 
+# Next steps: widen scope of retrieving for each search engines, fusioner narrow it down to add a filtering layer
 
 
 

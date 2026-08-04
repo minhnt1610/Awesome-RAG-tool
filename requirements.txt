@@ -4,3 +4,4 @@ rank-bm25
 langchain-core
 langgraph
 langchain-anthropic
+pytest

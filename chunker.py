@@ -10,7 +10,9 @@ class Chunk:
     source_id: str     # original document id
     source_title: str
     text: str
-    char_start: int    # byte offset into original text — handy for debugging
+    char_start: int
+    dataset: str
+
 
 
 # Turns list of splitted chunks into a dict with its id as key (helps with retrieval)
@@ -193,7 +195,6 @@ def semantic_chunk_document(
 
     window = build_windows(splitted, window_size, window_overlap)
 
-
     embedded = embed_windows(window, embedder)
 
     distances = pairwise_distances(embedded)
@@ -219,6 +220,7 @@ def semantic_chunk_document(
                 source_title=doc["title"],
                 text=text[start:end],
                 char_start=start,
+                dataset = doc["dataset"]
             )
         )
 

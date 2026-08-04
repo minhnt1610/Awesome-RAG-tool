@@ -1,9 +1,10 @@
-from pdf_loader import corpus
+from pdf_loader import time_machine_corpus
 
 DOCUMENTS =[
     {
         "id": "doc_0",
         "title": "Pick and Roll",
+        "dataset": "basketball",
         "text": (
             "The pick and roll is the most common two-man action in basketball. The ball handler "
             "dribbles toward a teammate's screen, forcing the defense to make a decision. If the "
@@ -17,6 +18,7 @@ DOCUMENTS =[
     {
         "id": "doc_1",
         "title": "Three-Point Revolution",
+        "dataset": "basketball",
         "text": (
             "The three-point line was added to the NBA in 1979 but remained underutilized for "
             "decades. The analytics revolution, accelerated by teams like the Houston Rockets under "
@@ -31,6 +33,7 @@ DOCUMENTS =[
     {
         "id": "doc_2",
         "title": "Zone Defense",
+        "dataset": "basketball",
         "text": (
             "Zone defense assigns each defender a court area rather than a specific opponent. "
             "The 2-3 zone places two defenders near the free-throw line and three along the "
@@ -44,6 +47,7 @@ DOCUMENTS =[
     {
         "id": "doc_3",
         "title": "NBA Salary Cap",
+        "dataset": "basketball",
         "text": (
             "The NBA salary cap is a soft cap: teams can exceed it by using defined exceptions "
             "such as the Bird exception, which allows re-signing a team's own free agents "
@@ -58,6 +62,7 @@ DOCUMENTS =[
     {
         "id": "doc_4",
         "title": "Player Load Management",
+        "dataset": "basketball",
         "text": (
             "Load management refers to strategically resting players to reduce injury risk over "
             "an 82-game season. Teams use wearable sensors and biometric data to track player "
@@ -71,6 +76,7 @@ DOCUMENTS =[
     {
         "id": "doc_5",
         "title": "Advanced Basketball Statistics",
+        "dataset": "basketball",
         "text": (
             "Modern basketball analytics go well beyond points, rebounds, and assists. Player "
             "Efficiency Rating (PER) normalizes per-minute production but overweights scoring. "
@@ -84,6 +90,7 @@ DOCUMENTS =[
     {
         "id": "doc_6",
         "title": "NBA Draft Process",
+        "dataset": "basketball",
         "text": (
             "The NBA Draft consists of two rounds totaling 60 picks. Lottery teams — those that "
             "missed the playoffs — compete in a weighted drawing for the top four picks, with the "
@@ -98,6 +105,7 @@ DOCUMENTS =[
     {
         "id": "doc_7",
         "title": "History of Basketball",
+        "dataset": "basketball",
         "text": (
             "Basketball was invented in December 1891 by Dr. James Naismith, a Canadian physical "
             "education instructor at a YMCA in Springfield, Massachusetts. He nailed peach baskets "
@@ -113,6 +121,7 @@ DOCUMENTS =[
     {
         "id": "doc_8",
         "title": "The Maillard Reaction",
+        "dataset": "Food_science",
         "text": (
             "The Maillard reaction is a chemical process between amino acids and reducing sugars "
             "that gives browned food its distinctive flavor. Named after French chemist "
@@ -128,6 +137,7 @@ DOCUMENTS =[
     {
         "id": "doc_9",
         "title": "Sourdough Fermentation",
+        "dataset": "Food_science",
         "text": (
             "Sourdough bread relies on a wild culture of yeast and lactic acid bacteria living in "
             "a flour-and-water starter, rather than commercial baker's yeast. The bacteria produce "
@@ -142,6 +152,7 @@ DOCUMENTS =[
     {
         "id": "doc_10",
         "title": "Coffee Extraction Basics",
+        "dataset": "Food_science",
         "text": (
             "Coffee extraction describes how much soluble material is pulled from ground coffee "
             "into water. Under-extraction leaves a sour, thin cup because acids dissolve fastest; "
@@ -157,6 +168,7 @@ DOCUMENTS =[
     {
         "id": "doc_11",
         "title": "Knife Steel Composition",
+        "dataset": "Food_science",
         "text": (
             "Kitchen knife blades are typically made from either carbon steel or stainless steel, "
             "each involving tradeoffs. Carbon steel holds a sharper edge longer and is easier to "
@@ -172,6 +184,7 @@ DOCUMENTS =[
     {
         "id": "doc_12",
         "title": "Emulsification in Sauces",
+        "dataset": "Food_science",
         "text": (
             "An emulsion suspends two liquids that would normally separate, such as oil and water, "
             "into a stable mixture. Mayonnaise and hollandaise both rely on egg yolk lecithin as an "
@@ -185,6 +198,17 @@ DOCUMENTS =[
     },
 ]
 
-DOCUMENTS.extend(corpus)
+DOCUMENTS.extend(time_machine_corpus)
 
+DOCUMENTS.append(
+    {
+        "id" : "doc_14",
+        "title": "Thap cam text",
+        "dataset": "Wiki",
+        "text": ("Agriculture-sourced, non-point groundwater contamination (nitrate) is a serious concern from the drinking water crisis aspect across the agrarian world. India is one of the largest consumers of nitrogen fertilizers in SouthAsia as well as in the world but groundwater nitrate lacks critical attention as a wide-scale drinking water pollutant in the country. Our study provides the first documentation of the distribution of groundwater nitrate and the extent of elevated nitrate contamination across India, along with the delineation of the temporal trends and the natural and anthropogenic factors that influence such occurrence of groundwater nitrate. High resolution, annual-scale spatio-temporal variability of groundwater nitrate concentration and consequent contamination was delineated using groundwater nitrate measurements from ~3 million drinking water wells spread across 7038 administrative blocks between 2010 and 2017 in India. An average 8% of the studied blocks were found affected by elevated groundwater nitrate (> 45 mg/L). Depth-dependent trend demonstrated that nitrate concentrations were about 14% higher in shallow water wells (≤ 35 m) than deep wells (>35 m). The overall temporal trend of groundwater nitrate concentration was decreasing slightly nationwide in the study period. The correlation tests and causality test results indicated that the spatial distribution of groundwater nitrate was significantly associated with agricultural N-fertilizer usage, whereas the decreasing temporal trend corresponded with the overall reduced N-fertilizer usage during the study period. Spatial autocorrelation analysis identified the clustering of high nitrate areas in central, north, and southern India, specifically in areas with higher fertilizer usage. We estimate about 71 million Indians possibly exposed to elevated groundwater nitrate concentrations and the majority of them reside in rural areas. Thus, this study provides the previously unrecognized, wide-scale, anthropogenic, diffused groundwater nitrate contamination across India. 1. Introduction In recent decades, access to safe water to society is challenging due to emerging water-quality-related issues. Due to growing shortages and apprehension of microbiological contaminants in surface water sources, groundwater faces increasing stress to cope with agricultural, industrial, and drinking water requirements worldwide. At least half of the global population uses groundwater for drinking (World Water Assessment Programme (WWAP), 2012). India relies on groundwater to meet 85% of its rural-population drinking water demand and 60% agricultural water requirements (Bank, 2010). Nevertheless, anthropogenic activities like overexploitation (Daskalaki and Voudouris, 2008; Khezzani and Bouchemal, 2018), application of fertilizers for greater crop yields (Jiang et al, 2009; Zhang et al, 2018), improper sanitation and sewage treatment systems, industrial development (McDonough et al, 2020), and population growth (Sridharan and Nathan, 2017) have caused deterioration of groundwater resources in both quantity and quality. Nitrate is considered as the most pervasive chemical contaminant found in groundwater (Past´en-Zapata et al, 2014; Spalding and Exner, 1993) and encounters of elevated groundwater nitrate are evident around the globe. Various anthropogenic and natural processes can introduce nitrate in groundwater like the application of nitrogen (N) fertilizers (Kim et al., 2015; Re et al, 2017; Shalev et al, 2015; Zhang et al, 2020), and animal manure (Torres-Martínez et al, 2020; Widory et al, 2005), usage of sewage effluent in irrigation (Buvaneshwari et al, 2017; Liu et al, 2006), leaky urban sewage systems (Karunanidhi et al., 2020; Lapworth et al, 2017) and microbial nitrification process (Bhanja et al, 2019b). Elevated nitrate concentration in groundwater is a major environmental concern around the world, particularly for shallow aquifers underneath agricultural areas with excessive application of N fertilizers (Nolan et al, 2018; Zhang et al, 2018). Large areal extents dominated by agricultural activities in the north and northwest parts of China (Chen et al, 2018; Chen et al, 2017; Gu et al, 2013; Qian et al, 2020) and the central valley plains, central California, Pennsylvania Piedmont and eastern coastal plains in the United States (Chaudhuri and Ale, 2014; Pennino et al, 2020) face elevated groundwater nitrate problems. Groundwater nitrate contamination is also observed in the United Kingdom (Macdonald et al, 2018), Germany (Steege et al, 2001), Denmark (Hansen et al, 2019), the Mekong delta of Vietnam (Tran et al, 2020) and in parts of Africa (Lapworth et al, 2017; Ouedraogo et al, 2019). In India, the economy is mostly dominated by agriculture, and after the green revolution in 1960, agriculture turned into an industrial system (Duttagupta et al, 2018). During this period, application of modern technologies, like the intensive usage of cheaper synthetic fertilizers, had increased many folds to escalate the crop yield (Kumar et al, 2017; Murgai et al, 2001). But the resultant high nitrate levels degrade groundwater quality, and ingestion of such contaminated groundwater poses fatal human health risks (Ahada and Suthar, 2018; Brender et al, 2013; Fan et al, 1987; van Maanen et al, 1994; Weyer et al, 2001). Therefore, it is vital to understand the occurrence of nitrate in groundwater in India. A tortilla is a thin, circular unleavened flatbread, originally made from corn (maize) and now also made of wheat flour. The corn tortilla is a staple food in most of Mexico and Central America, while the flour tortilla is typical of Northern Mexican and Mexican-American cuisine. The tortilla has become popular across the world. Corn tortillas are made by treating corn with limewater, a process known as nixtamalization, forming a dough known as masa, which is baked on a griddle. Flour tortillas are made of refined wheat flour, water, and shortening, and are generally larger than corn tortillas. Both types are commonly industrially produced, with corn tortillas usually using a dehydrated form of masa called masa harina. Tortillas are soft but quickly become stale. They are high in calories but lack essential nutrients. Fresh tortillas can be used to carry various ingredients, forming dishes such as the taco, burrito, enchilada, and quesadilla. They may instead be used as a spoon to pick up accompanying food. Other uses of tortillas include fried products such as tostadas and tortilla chips and dishes such as tortilla soup. Tortillas were first made by ancient peoples of Mesoamerica, where corn was an important crop. Corn tortillas became a cornerstone of Mesoamerican cuisine as complex societies formed, including the Oaxaca Valley and the Aztec civilization. Tortillas also spread to the Maya civilization. After the 16th-century Spanish conquest of Mexico, corn tortillas remained popular among indigenous communities. Flour tortillas were invented after the Spanish introduced wheat to Mexico, becoming common among settlers of Northern Mexico. The flour tortilla remained popular in parts of Mexico that became part of the United States, including Texas and California. Mass-produced tortillas became common in the 1950s, using tortilla machines and masa harina. Tortillas became common globally in the early 21st century. The tortilla is the most consumed food in Mexican and Central American cuisine, as well as a national symbol of Mexico. Rural indigenous communities of Mexico frequently prepare corn tortillas at home, while the urban population purchases tortillas from bakeries known as tortillerias or from supermarkets. Tortillas are also common in the United States due to Hispanic influence. Mexican food establishments and manufacturers such as Gruma have made tortillas a global industry."),
+    },
+)   
+
+
+DATASETS = sorted({doc["dataset"] for doc in DOCUMENTS})
 

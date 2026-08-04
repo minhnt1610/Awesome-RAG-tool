@@ -3,7 +3,7 @@
 
 class Fusioner:
 
-    def __init__(self, list1: dict, list2: dict, k = 10):
+    def __init__(self, list1: dict, list2: dict, k = 60):
         self.list1 = list1
         self.list2 = list2
         self.k = k
@@ -14,7 +14,7 @@ class Fusioner:
     def rank(self, top_k: int = 5) -> list[str]:
         scores: dict[str, float] = {}
 
-        #if a chunk_id dont have a score yet then default to 0 
+        #if a chunk_id dont have a rank from 1 of 2 search engines then default to 0 
     
         for chunk_id, position in self.list1.items():
             scores[chunk_id] = scores.get(chunk_id, 0) + 1 / (self.k + position)
