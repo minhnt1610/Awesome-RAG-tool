@@ -5,7 +5,7 @@
 
 from qdrant_client import models
 from corpus import DOCUMENTS
-from chunker import Chunk, semantic_chunk_corpus
+from chunker import Chunk, semantic_chunk_corpus, enforce_token_cap
 from embed import Embedder
 from config import client, COLLECTION_NAME, DATASETS
 import uuid
@@ -55,6 +55,9 @@ else:
 # Chunking whole document file and embed using custom class
 embedder = Embedder()
 chunked = semantic_chunk_corpus(DOCUMENTS, embedder=embedder)
+# sentence-transformers silently truncates past 256 tokens with no warning --
+# enforce_token_cap splits any chunk that would exceed it before it's embedded.
+chunked = enforce_token_cap(chunked, embedder=embedder)
 result = embedder.embed([c.text for c in chunked])
 
 

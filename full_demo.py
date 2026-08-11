@@ -3,10 +3,12 @@ load_dotenv()
 
 from corpus import DOCUMENTS
 from config import client, COLLECTION_NAME, DATASETS
-from chunker import semantic_chunk_corpus, chunk_lookup
+from chunker import semantic_chunk_corpus, fixed_size_chunk_corpus, chunk_lookup, enforce_token_cap
 from embed import Embedder
 from retriever import SemanticRetriever, LexicalRetriever
 from fusion import Fusioner
+from eval import run_comparison, print_comparison_table
+from eval_queries import EVAL_QUERIES
 from langchain_anthropic import ChatAnthropic
 
 TOP_K = 5
@@ -29,6 +31,9 @@ print_header("STEP 1: SEMANTIC CHUNKING (Wiki dataset)")
 embedder = Embedder()
 wiki_docs = [doc for doc in DOCUMENTS if doc["dataset"] == "Wiki"]
 wiki_chunks = semantic_chunk_corpus(wiki_docs, embedder=embedder)
+# sentence-transformers silently truncates past 256 tokens with no warning --
+# enforce_token_cap splits any chunk that would exceed it before it's embedded.
+wiki_chunks = enforce_token_cap(wiki_chunks, embedder=embedder)
 
 print(f"Total chunks produced: {len(wiki_chunks)}\n")
 for c in wiki_chunks:
@@ -44,10 +49,33 @@ for c in wiki_chunks:
 # --- Step 3: Search engines + fusion + LLM loop (full corpus) ---
 
 chunks = semantic_chunk_corpus(DOCUMENTS, embedder=embedder)
+chunks = enforce_token_cap(chunks, embedder=embedder)
 lookup = chunk_lookup(chunks)
 
 semantic_search = SemanticRetriever(client, COLLECTION_NAME, embedder)
 lexical_search = LexicalRetriever(chunks)
+
+
+# --- Step 4: Retrieval evaluation (Time Machine corpus) ---
+# Turns "hybrid retrieval helps" from a claim into a measured result: Recall@5
+# and MRR@5 for vector-only / BM25-only / RRF hybrid, crossed with semantic vs.
+# fixed-size chunking, against a 37-query hand-labeled gold set (eval_queries.py).
+print_header("STEP 4: RETRIEVAL EVALUATION (Time Machine corpus)")
+
+literature_docs = [doc for doc in DOCUMENTS if doc["dataset"] == "literature"]
+literature_semantic_chunks = semantic_chunk_corpus(literature_docs, embedder=embedder)
+literature_semantic_chunks = enforce_token_cap(literature_semantic_chunks, embedder=embedder)
+literature_fixed_chunks = fixed_size_chunk_corpus(literature_docs)
+literature_fixed_chunks = enforce_token_cap(literature_fixed_chunks, embedder=embedder)
+
+print(f"Semantic chunks: {len(literature_semantic_chunks)} | Fixed-size chunks: {len(literature_fixed_chunks)}")
+print(f"Eval queries: {len(EVAL_QUERIES)}\n")
+
+results_by_chunking = {
+    "semantic": run_comparison(literature_semantic_chunks, embedder, EVAL_QUERIES),
+    "fixed": run_comparison(literature_fixed_chunks, embedder, EVAL_QUERIES),
+}
+print_comparison_table(results_by_chunking)
 
 
 while True:

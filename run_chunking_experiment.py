@@ -18,7 +18,7 @@ from qdrant_client import models
 
 from qasper_eval import Chunk as QChunk, EvalQuery, build_eval_corpus, compare, evaluate
 from qasper_loader import load_qasper_cached
-from chunker import Chunk as RepoChunk, semantic_chunk_document, fixed_size_chunk_document
+from chunker import Chunk as RepoChunk, semantic_chunk_document, fixed_size_chunk_document, enforce_token_cap
 from embed import Embedder
 from retriever import SemanticRetriever, LexicalRetriever
 from fusion import Fusioner
@@ -37,12 +37,14 @@ DATASET_TAG = "qasper"  # payload tag; also the mandatory `dataset` filter both
 # --------------------------------------------------------------------------
 
 class FixedChunkerAdapter:
-    def __init__(self, size: int = 1200, overlap: int = 200):
+    def __init__(self, embedder: Embedder, size: int = 1200, overlap: int = 200):
+        self.embedder = embedder
         self.size, self.overlap = size, overlap
 
     def split_text(self, text: str) -> list[str]:
         doc = {"id": "_", "title": "_", "text": text, "dataset": DATASET_TAG}
         chunks = fixed_size_chunk_document(doc, chunk_size=self.size, overlap=self.overlap)
+        chunks = enforce_token_cap(chunks, embedder=self.embedder)
         return [c.text for c in chunks]
 
 
@@ -62,6 +64,7 @@ class SemanticChunkerAdapter:
             percentile=self.percentile,
             embedder=self.embedder,
         )
+        chunks = enforce_token_cap(chunks, embedder=self.embedder)
         return [c.text for c in chunks]
 
 
@@ -283,7 +286,7 @@ def main() -> None:
     )
 
     fixed_chunks, fixed_queries = build_eval_corpus(
-        papers, FixedChunkerAdapter(size=mean_size, overlap=int(mean_size * 0.15))
+        papers, FixedChunkerAdapter(embedder, size=mean_size, overlap=int(mean_size * 0.15))
     )
     dropped_fixed = n_q - len(fixed_queries)
     fixed_sizes = [c.end - c.start for c in fixed_chunks]

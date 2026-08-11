@@ -246,6 +246,185 @@ def semantic_chunk_corpus(document: list[dict],
     return output
 
 
+# --- FIXED-SIZE CHUNKING ---
+# Naive baseline to compare against semantic chunking: slide a fixed-width character window across the text with a fixed overlap, no embedding calls.
+#Splits a single document into fixed-size, overlapping character chunks
+def fixed_size_chunk_document(
+    doc: dict,
+    chunk_size: int = 800,
+    overlap: int = 100,
+) -> list[Chunk]:
+
+    text = doc["text"]
+    step = chunk_size - overlap
+
+    output = []
+    start = 0
+
+    while start < len(text):
+        end = min(start + chunk_size, len(text))
+
+        output.append(
+            Chunk(
+                chunk_id=f"{doc['id']}_fixed_{len(output)}",
+                source_id=doc["id"],
+                source_title=doc["title"],
+                text=text[start:end],
+                char_start=start,
+                dataset=doc["dataset"],
+            )
+        )
+
+        if end == len(text):
+            break
+
+        start += step
+
+    return output
+
+
+def fixed_size_chunk_corpus(
+    document: list[dict],
+    chunk_size: int = 800,
+    overlap: int = 100,
+) -> list[Chunk]:
+
+    output = []
+    for doc in document:
+        output.extend(fixed_size_chunk_document(doc, chunk_size, overlap))
+    return output
+
+
+# --- TOKEN CAP ENFORCEMENT ---
+# sentence-transformers silently truncates any input past the model's
+# max_seq_length with no warning (confirmed for all-MiniLM-L6-v2: 256 tokens,
+# and most chunks from both chunkers exceed it on real text). This is a
+# separate pass over either chunker's OUTPUT -- neither chunker's own logic
+# changes -- that splits any chunk whose token count (measured with the
+# model's real tokenizer, not a char/word heuristic) exceeds the cap.
+
+MAX_CHUNK_TOKENS = 200  # headroom under all-MiniLM-L6-v2's 256
+
+
+def _token_count(text: str, tokenizer) -> int:
+    return len(tokenizer.encode(text, add_special_tokens=True))
+
+
+def _hard_split_by_tokens(text: str, base_offset: int, tokenizer, max_tokens: int) -> list[tuple[str, int]]:
+    """Only reached when a single sentence alone exceeds max_tokens (rare).
+    Finds split points by binary-searching char length against the real
+    tokenizer, rather than decoding token ids back to text -- decoding can
+    normalize away characters (case, accents) that WordPiece strips, which
+    would make the piece impossible to relocate in the source text.
+    Returns (piece_text, local_char_offset) pairs, offsets relative to the
+    start of `text`, covering it in order with no gaps."""
+    print(f"[warn] single sentence exceeds {max_tokens} tokens, hard-cutting mid-sentence")
+    pieces = []
+    start = 0
+    n = len(text)
+    while start < n:
+        lo, hi = start + 1, n
+        best = start + 1  # guarantees forward progress even in a pathological case
+        while lo <= hi:
+            mid = (lo + hi) // 2
+            if _token_count(text[start:mid], tokenizer) <= max_tokens:
+                best = mid
+                lo = mid + 1
+            else:
+                hi = mid - 1
+        pieces.append((text[start:best], base_offset + start))
+        start = best
+    return pieces
+
+
+def _pack_sentences(text: str, tokenizer, max_tokens: int) -> list[tuple[str, int]]:
+    """Greedily pack sentences (reusing split_into_sentences, the same
+    splitter the semantic chunker already uses, so both paths segment text
+    identically) into pieces under max_tokens, adding one sentence at a time
+    until the next would exceed the cap. Only hard-cuts mid-sentence when a
+    single sentence alone is over the cap. Returns (piece_text, local_char_offset)
+    pairs, offsets relative to the start of `text`, in document order."""
+    sentences = split_into_sentences(text)
+    if not sentences:
+        return _hard_split_by_tokens(text, 0, tokenizer, max_tokens) if text.strip() else []
+
+    pieces: list[tuple[str, int]] = []
+    group: list[Sentence] = []
+
+    def flush():
+        if group:
+            piece_text = text[group[0].start_char:group[-1].end_char]
+            pieces.append((piece_text, group[0].start_char))
+
+    for sentence in sentences:
+        if _token_count(sentence.text, tokenizer) > max_tokens:
+            flush()
+            group = []
+            pieces.extend(_hard_split_by_tokens(sentence.text, sentence.start_char, tokenizer, max_tokens))
+            continue
+
+        candidate = group + [sentence]
+        candidate_text = text[candidate[0].start_char:candidate[-1].end_char]
+        if group and _token_count(candidate_text, tokenizer) > max_tokens:
+            flush()
+            group = [sentence]
+        else:
+            group = candidate
+
+    flush()
+    return pieces
+
+
+def enforce_token_cap(
+    chunks: list[Chunk],
+    max_tokens: int = MAX_CHUNK_TOKENS,
+    embedder: Embedder | None = None,
+) -> list[Chunk]:
+    """Split any chunk exceeding max_tokens into smaller chunks at sentence
+    boundaries. Runs on the output of either chunker (or any list[Chunk]).
+
+    Reissues chunk_id sequentially per source_id (f"{source_id}::{index}")
+    for the WHOLE output list, not just the split pieces -- a chunk that
+    passed through unchanged still gets renumbered, so ids stay contiguous
+    and every id in the returned list follows one convention rather than a
+    mix of the original scheme and a new one bolted on for splits. This is
+    the id that then gets written into both the Qdrant payload and the
+    in-memory LexicalRetriever objects, so both retrieval paths keep
+    agreeing on it after capping.
+    """
+
+    if embedder is None:
+        embedder = Embedder()
+    tokenizer = embedder.model.tokenizer
+
+    output: list[Chunk] = []
+    next_index: dict[str, int] = {}
+
+    for chunk in chunks:
+        if _token_count(chunk.text, tokenizer) <= max_tokens:
+            pieces = [(chunk.text, 0)]
+        else:
+            pieces = _pack_sentences(chunk.text, tokenizer, max_tokens)
+
+        for piece_text, local_offset in pieces:
+            if not piece_text.strip():
+                continue
+            idx = next_index.get(chunk.source_id, 0)
+            next_index[chunk.source_id] = idx + 1
+            output.append(
+                Chunk(
+                    chunk_id=f"{chunk.source_id}::{idx}",
+                    source_id=chunk.source_id,
+                    source_title=chunk.source_title,
+                    text=piece_text,
+                    char_start=chunk.char_start + local_offset,
+                    dataset=chunk.dataset,
+                )
+            )
+
+    return output
+
+
 
 
 

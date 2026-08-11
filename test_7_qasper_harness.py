@@ -49,7 +49,7 @@ def _normalize(s: str) -> str:
 
 def test_round_trip_chunk_text_matches_paper_span():
     paper = _mock_paper()
-    chunks, _ = build_eval_corpus([paper], FixedChunkerAdapter(size=60, overlap=10))
+    chunks, _ = build_eval_corpus([paper], FixedChunkerAdapter(Embedder(), size=60, overlap=10))
     assert len(chunks) >= 3, "need at least 3 chunks for this check"
 
     sample = random.sample(chunks, 3)
@@ -61,11 +61,11 @@ def test_round_trip_chunk_text_matches_paper_span():
 
 def test_vector_and_bm25_return_overlapping_id_space():
     paper = _mock_paper()
-    chunks, _ = build_eval_corpus([paper], FixedChunkerAdapter(size=60, overlap=10))
+    embedder = Embedder()
+    chunks, _ = build_eval_corpus([paper], FixedChunkerAdapter(embedder, size=60, overlap=10))
     known_ids = {c.chunk_id for c in chunks}
     assert len(known_ids) >= 3
 
-    embedder = Embedder()
     index = build_index(chunks, TEST_COLLECTION, embedder, {paper.paper_id: paper.title})
 
     # Retrieve everything from both arms -- with a tiny corpus and top_k ==
