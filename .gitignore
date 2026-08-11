@@ -9,3 +9,7 @@ data/
 
 .vscode/
 .idea/
+
+qdrant_storage/
+results/
+qasper_cache/
