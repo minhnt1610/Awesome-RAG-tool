@@ -5,3 +5,6 @@ langchain-core
 langgraph
 langchain-anthropic
 pytest
+# datasets>=3.0 dropped support for HF Hub datasets that ship a custom loading
+# script (allenai/qasper is one of these) -- pin below that break.
+datasets<3.0
