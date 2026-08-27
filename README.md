@@ -77,7 +77,7 @@ Python · [Qdrant](https://qdrant.tech/) · [sentence-transformers](https://www.
 5. **Try the pipeline / tool**
 
    ```bash
-   python -c "from rag_tool import search_knowledge; print(search_knowledge.invoke('How do teams get around the salary limit?'))"
+   python -c "from rag_tool import search_knowledge; print(search_knowledge.invoke(#Your own prompt here))"
    ```
 
 ## Project structure
